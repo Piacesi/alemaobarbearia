@@ -14,7 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      admin_account: {
+        Row: {
+          id: number
+          password_changed: boolean
+          password_hash: string
+          password_salt: string
+          session_version: number
+          updated_at: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          password_changed?: boolean
+          password_hash: string
+          password_salt: string
+          session_version?: number
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          id?: number
+          password_changed?: boolean
+          password_hash?: string
+          password_salt?: string
+          session_version?: number
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      site_content: {
+        Row: {
+          content: NonNullable<Json>
+          id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: NonNullable<Json>
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

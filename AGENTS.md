@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All editable site copy lives in one document (`site_content.content`), shaped by the zod schema in `src/lib/site-content.ts`; add a field there with a default and a control in `src/routes/admin.tsx` instead of hard-coding copy. Why: the owner must be able to edit everything.
+- The owner signs in with a username and password stored in `admin_account` (PBKDF2 hash, `src/lib/password.ts`) and an encrypted cookie session (`src/lib/admin-auth.server.ts`); no Supabase Auth or Lovable Auth. Why: the user asked for a username/password the owner can change.
+- Every write goes through a server function that calls `requireAdmin()` first and then uses the service-role client; the browser never writes to the database. Why: `admin_account` and writes have no RLS path for visitors.
+- Uploaded images go to the private `site-images` bucket and are served by `/api/public/imagem/$file`. Why: public buckets are blocked in this workspace.
+- `src/components/ui/elias-author-hero.tsx` is a pasted third-party block with its own embedded CSS and `ea-` tokens; keep edits there minimal. Why: it was integrated as given.
