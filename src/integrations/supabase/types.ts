@@ -45,6 +45,49 @@ export type Database = {
         }
         Relationships: []
       }
+      bookings: {
+        Row: {
+          barber_id: string
+          barber_name: string
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          day: string
+          id: string
+          service_name: string
+          service_price: string
+          slot: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          barber_id: string
+          barber_name: string
+          created_at?: string
+          customer_name: string
+          customer_phone: string
+          day: string
+          id?: string
+          service_name: string
+          service_price?: string
+          slot: string
+          status?: string
+        }
+        Update: {
+          barber_id?: string
+          barber_name?: string
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          day?: string
+          id?: string
+          service_name?: string
+          service_price?: string
+          slot?: string
+          status?: string
+        }
+        Relationships: []
+      }
       site_content: {
         Row: {
           content: NonNullable<Json>

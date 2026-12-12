@@ -11,6 +11,32 @@ const serviceSchema = z.object({
   price: text("", 40),
   description: text("", 400),
   tags: lines([], 4, 24),
+  popular: z.boolean().default(false),
+});
+
+// One entry per weekday, Sunday first: whether the barber works that day and between which hours
+const workDaySchema = z.object({
+  on: z.boolean().default(false),
+  start: text("10:00", 5),
+  end: text("19:00", 5),
+});
+const DEFAULT_WEEK = [
+  { on: false, start: "10:00", end: "19:00" },
+  { on: false, start: "10:00", end: "19:00" },
+  { on: true, start: "10:00", end: "19:00" },
+  { on: true, start: "10:00", end: "19:00" },
+  { on: true, start: "10:00", end: "19:00" },
+  { on: true, start: "10:00", end: "19:00" },
+  { on: true, start: "09:00", end: "17:00" },
+];
+const barberSchema = z.object({
+  id: text("", 40),
+  name: text("", 40),
+  role: text("", 60),
+  photoUrl: text("", 300),
+  week: z.array(workDaySchema).length(7).default(DEFAULT_WEEK),
+  /** Days off, as YYYY-MM-DD */
+  daysOff: lines([], 60, 10),
 });
 
 const highlightSchema = z.object({ title: text("", 80), text: text("", 300) });
@@ -53,6 +79,8 @@ export const siteContentSchema = z.object({
       eyebrow: text("Serviços", 40),
       title: text("O que a gente faz", 80),
       note: text("Valores a partir de. Confirme pelo WhatsApp na hora de agendar.", 200),
+      buttonLabel: text("Agendar", 24),
+      popularLabel: text("Mais pedido", 24),
     })
     .prefault({}),
   services: z
@@ -65,6 +93,7 @@ export const siteContentSchema = z.object({
         description:
           "Tesoura, máquina ou os dois. A gente conversa antes, corta com calma e finaliza do jeito que você usa no dia a dia.",
         tags: ["Tesoura", "Máquina"],
+        popular: false,
       },
       {
         name: "Barba",
@@ -72,6 +101,7 @@ export const siteContentSchema = z.object({
         description:
           "Desenho, alinhamento e acabamento na navalha, com toalha quente para amaciar o pelo e a pele.",
         tags: ["Navalha", "Toalha quente"],
+        popular: false,
       },
       {
         name: "Corte infantil",
@@ -79,6 +109,7 @@ export const siteContentSchema = z.object({
         description:
           "Paciência do começo ao fim. A criança senta sem medo, corta no tempo dela e sai da cadeira sorrindo.",
         tags: ["Crianças", "Sem pressa"],
+        popular: false,
       },
       {
         name: "Corte e barba",
@@ -86,8 +117,36 @@ export const siteContentSchema = z.object({
         description:
           "O serviço completo em uma visita só: cabelo e barba alinhados, prontos para a semana inteira.",
         tags: ["Completo", "Combo"],
+        popular: true,
       },
     ]),
+  booking: z
+    .object({
+      enabled: z.boolean().default(true),
+      eyebrow: text("Agendamento", 40),
+      title: text("Marque seu horário", 60),
+      confirmLabel: text("Confirmar horário", 30),
+      successTitle: text("Horário marcado!", 60),
+      successText: text("Te esperamos no salão. Se precisar desmarcar, avise pelo WhatsApp.", 200),
+      slotMinutes: z.number().int().min(10).max(180).default(30),
+      daysAhead: z.number().int().min(1).max(90).default(30),
+    })
+    .prefault({}),
+  team: z
+    .object({
+      eyebrow: text("Equipe", 40),
+      title: text("Escolha quem cuida do seu corte", 80),
+      buttonLabel: text("Ver horários", 24),
+    })
+    .prefault({}),
+  barbers: z
+    .array(barberSchema)
+    .max(8)
+    .default([
+      { id: "alemao", name: "Alemão", role: "Barbeiro e dono", photoUrl: "", week: DEFAULT_WEEK, daysOff: [] },
+      { id: "juninho", name: "Juninho", role: "Barbeiro", photoUrl: "", week: DEFAULT_WEEK, daysOff: [] },
+    ]),
+  sounds: z.object({ enabled: z.boolean().default(true) }).prefault({}),
   letter: z
     .object({
       eyebrow: text("Recado do Alemão", 40),
@@ -182,6 +241,8 @@ export const siteContentSchema = z.object({
 
 export type SiteContent = z.infer<typeof siteContentSchema>;
 export type SiteService = SiteContent["services"][number];
+export type SiteBarber = SiteContent["barbers"][number];
+export const newBarberWeek = () => DEFAULT_WEEK.map((day) => ({ ...day }));
 
 export const defaultSiteContent: SiteContent = siteContentSchema.parse({});
 
@@ -201,6 +262,14 @@ export function tidySiteContent(content: SiteContent): SiteContent {
     services: content.services
       .filter((service) => service.name.trim())
       .map((service) => ({ ...service, tags: [...new Set(clean(service.tags))] })),
+    barbers: content.barbers
+      .filter((barber) => barber.name.trim())
+      .map((barber, index, all) => {
+        // Every barber keeps a unique id: bookings point at it
+        const taken = all.slice(0, index).some((other) => other.id === barber.id);
+        const id = barber.id && !taken ? barber.id : crypto.randomUUID().slice(0, 8);
+        return { ...barber, id, daysOff: [...new Set(clean(barber.daysOff))].sort() };
+      }),
     letter: { ...content.letter, messages: clean(content.letter.messages) },
     about: {
       ...content.about,
