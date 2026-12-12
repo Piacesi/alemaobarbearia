@@ -403,7 +403,7 @@ function Panel({ username, passwordChanged, content }: PanelProps) {
                   onClick={() =>
                     change((current) => ({
                       ...current,
-                      services: [...current.services, { name: "Novo serviço", price: "", description: "", tags: [] }],
+                      services: [...current.services, { name: "Novo serviço", price: "", description: "", tags: [], popular: false }],
                     }))
                   }
                 >
